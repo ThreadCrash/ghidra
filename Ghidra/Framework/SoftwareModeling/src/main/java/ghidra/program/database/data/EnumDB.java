@@ -280,7 +280,7 @@ class EnumDB extends DataTypeDB implements Enum {
 		EnumDataType enumDataType =
 			new EnumDataType(getCategoryPath(), getName(), getLength(), dtm);
 		enumDataType.setDescription(getDescription());
-		enumDataType.replaceWith(this);
+		copyValuesTo(enumDataType);
 		return enumDataType;
 	}
 
@@ -293,8 +293,19 @@ class EnumDB extends DataTypeDB implements Enum {
 			new EnumDataType(getCategoryPath(), getName(), getLength(), getUniversalID(),
 				getSourceArchive(), getLastChangeTime(), getLastChangeTimeInSourceArchive(), dtm);
 		enumDataType.setDescription(getDescription());
-		enumDataType.replaceWith(this);
+		copyValuesTo(enumDataType);
 		return enumDataType;
+	}
+
+	/**
+	 * Copies the values of this enum into the given enum. The lock is held for the whole copy,
+	 * so another thread can't remove a value after its name has been read.
+	 * @param enumDataType the enum to copy the values into
+	 */
+	private void copyValuesTo(EnumDataType enumDataType) {
+		try (Closeable c = lock.read()) {
+			enumDataType.replaceWith(this);
+		}
 	}
 
 	@Override
